@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Certify Panel</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100vh; background: #060609; color: #f4f4fa;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: hidden;
+  }
+  .orb { position: fixed; border-radius: 50%; filter: blur(110px); pointer-events: none; z-index: 0; }
+  .orb-1 { width: 460px; height: 460px; top: -140px; left: 50%; transform: translateX(-50%); background: radial-gradient(circle, rgba(139,92,246,0.34), transparent 70%); }
+  .orb-2 { width: 380px; height: 380px; bottom: -140px; right: -80px; background: radial-gradient(circle, rgba(109,40,217,0.24), transparent 70%); }
+
+  .center-wrap {
+    position: relative; z-index: 2; min-height: 100vh;
+    display: flex; align-items: center; justify-content: center; padding: 28px;
+  }
+  .card {
+    width: 100%; max-width: 400px;
+    background: linear-gradient(155deg, rgba(255,255,255,0.055), rgba(255,255,255,0.015));
+    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255,255,255,0.09); border-top-color: rgba(255,255,255,0.16);
+    border-radius: 20px; padding: 28px 26px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.72), 0 0 40px rgba(124,58,237,0.14);
+  }
+  .card.dash { max-width: 760px; padding: 26px 28px; }
+
+  h1 { font-size: 20px; font-weight: 800; letter-spacing: 0.6px; margin-bottom: 6px; }
+  .sub { font-size: 13px; color: rgba(255,255,255,0.48); margin-bottom: 22px; }
+
+  .field { margin-bottom: 14px; }
+  .field input {
+    width: 100%; height: 46px; border-radius: 12px;
+    background: rgba(8,8,14,0.8); border: 1.4px solid rgba(255,255,255,0.1);
+    padding: 0 15px; color: #f4f4fa; font-size: 14px; outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .field input:focus { border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139,92,246,0.22); }
+
+  .btn {
+    height: 44px; padding: 0 18px; border: none; border-radius: 11px; cursor: pointer;
+    font-size: 13.5px; font-weight: 700; letter-spacing: 0.4px; color: #fff;
+    background: linear-gradient(135deg, #7c3aed, #5b21b6);
+    box-shadow: 0 8px 22px rgba(109,40,217,0.42);
+    transition: filter 0.18s, transform 0.15s;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:active { transform: scale(0.985); }
+  .btn.full { width: 100%; }
+  .btn.ghost {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+    box-shadow: none; color: rgba(255,255,255,0.82);
+  }
+  .btn.ghost:hover { background: rgba(255,255,255,0.1); }
+
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .status-pill {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(10,10,16,0.75); border: 1px solid rgba(255,255,255,0.09);
+    padding: 8px 14px; border-radius: 12px; font-size: 13px; font-weight: 600;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .dot.on { background: #2dd4bf; box-shadow: 0 0 10px #2dd4bf; }
+  .dot.off { background: #f87171; box-shadow: 0 0 10px #f87171; }
+
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    margin-bottom: 20px; padding: 14px 16px; border-radius: 14px;
+    background: rgba(8,8,14,0.65); border: 1px solid rgba(255,255,255,0.07);
+  }
+  .len-box { display: flex; align-items: center; gap: 10px; font-size: 13px; color: rgba(255,255,255,0.7); flex: 1; min-width: 180px; }
+  .len-box input[type=range] { accent-color: #8b5cf6; flex: 1; }
+
+  /* Blurred credential list matching uploaded reference */
+  .cred-list {
+    border-radius: 14px; overflow: hidden;
+    background: rgba(10,10,14,0.85); border: 1px solid rgba(255,255,255,0.08);
+  }
+  .cred-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 18px; border-bottom: 1px solid rgba(255,255,255,0.07);
+    cursor: pointer; transition: background 0.16s;
+  }
+  .cred-row:last-child { border-bottom: none; }
+  .cred-row:hover { background: rgba(139,92,246,0.09); }
+  .cred-blur {
+    font-family: Consolas, monospace; font-size: 14px; color: rgba(240,240,250,0.9);
+    filter: blur(6.5px); user-select: none; pointer-events: none;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 560px;
+  }
+  .del-btn {
+    background: transparent; border: 1px solid rgba(248,113,113,0.3); color: #f87171;
+    border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+  }
+  .del-btn:hover { background: rgba(248,113,113,0.16); }
+
+  .hidden { display: none !important; }
+
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(0,0,0,0.82); backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .toast {
+    position: fixed; right: 20px; bottom: 20px; z-index: 60;
+    padding: 11px 18px; border-radius: 13px;
+    background: rgba(18,22,28,0.78); backdrop-filter: blur(18px);
+    border: 1px solid rgba(45,212,191,0.4); color: #eef2f8; font-size: 13px; font-weight: 600;
+    opacity: 0; transform: translateY(12px); transition: all 0.22s ease; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.err { border-color: rgba(248,113,113,0.45); color: #fca5a5; }
+</style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="center-wrap">
+    <!-- Admin Login -->
+    <div class="card" id="loginView">
+      <h1>Certify Panel</h1>
+      <div class="sub">Authorized administrators only</div>
+      <div class="field"><input id="admUser" type="text" placeholder="Username" autocomplete="off"></div>
+      <div class="field"><input id="admPass" type="password" placeholder="62-char Password" autocomplete="off"></div>
+      <button class="btn full" id="loginBtn">SIGN IN</button>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div class="card dash hidden" id="dashView">
+      <div class="topbar">
+        <div>
+          <h1>Certify Control</h1>
+          <div class="sub" style="margin:0;">Click any blurred row to copy <code>user: pass:</code></div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <div class="status-pill">
+            <span class="dot on" id="srvDot"></span>
+            <span id="srvLabel">server_on</span>
+            <button class="btn ghost" id="toggleSrvBtn" style="height:30px;padding:0 12px;font-size:12px;">Switch</button>
+          </div>
+          <button class="btn ghost" id="logoutBtn" style="height:38px;">Logout</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="len-box">
+          <span>Length: <strong id="lenVal">32</strong></span>
+          <input id="lenSlider" type="range" min="32" max="62" value="32">
+        </div>
+        <button class="btn" id="genRandBtn">Generate Random</button>
+        <button class="btn ghost" id="openCustomBtn">Create Custom User/Pass</button>
+      </div>
+
+      <div class="cred-list" id="credList"></div>
+    </div>
+  </div>
+
+  <!-- Custom User/Pass Modal -->
+  <div class="modal-bg hidden" id="customModal">
+    <div class="card" style="max-width:420px;">
+      <h1>Create Custom User</h1>
+      <div class="sub">Password must be 32 to 62 characters.</div>
+      <div class="field"><input id="custUser" type="text" placeholder="Username"></div>
+      <div class="field"><input id="custPass" type="text" placeholder="Password (32-62 chars)"></div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn ghost full" id="cancelCustomBtn">Cancel</button>
+        <button class="btn full" id="saveCustomBtn">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  let toastT = null;
+  function notify(msg, isErr = false) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (isErr ? ' err' : '');
+    clearTimeout(toastT);
+    toastT = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  async function api(body) {
+    const r = await fetch('/api/admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    return r.json();
+  }
+
+  let currentStatus = 'server_on';
+
+  function renderState(data) {
+    currentStatus = data.status || 'server_on';
+    const isOn = currentStatus === 'server_on';
+    document.getElementById('srvDot').className = 'dot ' + (isOn ? 'on' : 'off');
+    document.getElementById('srvLabel').textContent = currentStatus;
+
+    const list = document.getElementById('credList');
+    list.innerHTML = '';
+    if (!data.users || !data.users.length) {
+      list.innerHTML = '<div style="padding:20px;text-align:center;color:rgba(255,255,255,0.35);font-size:13px;">No users created yet</div>';
+      return;
+    }
+    for (const item of data.users) {
+      const row = document.createElement('div');
+      row.className = 'cred-row';
+      row.title = 'Click to copy user & pass';
+      const txt = document.createElement('div');
+      txt.className = 'cred-blur';
+      txt.textContent = `user: ${item.user}   pass: ${item.pass}`;
+      const del = document.createElement('button');
+      del.className = 'del-btn';
+      del.textContent = 'Delete';
+      del.onclick = async (e) => {
+        e.stopPropagation();
+        await api({ action: 'delete_user', user: item.user });
+        loadState();
+      };
+      row.onclick = async () => {
+        await navigator.clipboard.writeText(`user: ${item.user}\npass: ${item.pass}`);
+        notify('Copied user: & pass:');
+      };
+      row.appendChild(txt);
+      row.appendChild(del);
+      list.appendChild(row);
+    }
+  }
+
+  async function loadState() {
+    const data = await api({ action: 'state' });
+    if (data.ok) {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('dashView').classList.remove('hidden');
+      renderState(data);
+    }
+  }
+
+  document.getElementById('loginBtn').onclick = async () => {
+    const user = document.getElementById('admUser').value.trim();
+    const pass = document.getElementById('admPass').value;
+    const res = await api({ action: 'login', user, pass });
+    if (res.ok) { loadState(); notify('Logged in'); }
+    else notify(res.error || 'Invalid credentials', true);
+  };
+
+  document.getElementById('logoutBtn').onclick = async () => {
+    await api({ action: 'logout' });
+    document.getElementById('dashView').classList.add('hidden');
+    document.getElementById('loginView').classList.remove('hidden');
+  };
+
+  document.getElementById('toggleSrvBtn').onclick = async () => {
+    const next = currentStatus === 'server_on' ? 'server_off' : 'server_on';
+    const res = await api({ action: 'set_server', status: next });
+    if (res.ok) { loadState(); notify(`Server set to ${next}`); }
+  };
+
+  const slider = document.getElementById('lenSlider');
+  slider.oninput = () => document.getElementById('lenVal').textContent = slider.value;
+
+  document.getElementById('genRandBtn').onclick = async () => {
+    const res = await api({ action: 'create_random', length: parseInt(slider.value, 10) });
+    if (res.ok) { loadState(); notify('Random user created'); }
+    else notify(res.error || 'Failed', true);
+  };
+
+  const customModal = document.getElementById('customModal');
+  document.getElementById('openCustomBtn').onclick = () => customModal.classList.remove('hidden');
+  document.getElementById('cancelCustomBtn').onclick = () => customModal.classList.add('hidden');
+  document.getElementById('saveCustomBtn').onclick = async () => {
+    const user = document.getElementById('custUser').value.trim();
+    const pass = document.getElementById('custPass').value;
+    const res = await api({ action: 'create_custom', user, pass });
+    if (res.ok) {
+      customModal.classList.add('hidden');
+      document.getElementById('custUser').value = '';
+      document.getElementById('custPass').value = '';
+      loadState();
+      notify('Custom user created');
+    } else notify(res.error || 'Password must be 32-62 chars', true);
+  };
+
+  loadState();
+</script>
+</body>
+</html>

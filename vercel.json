@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/api/v1/telemetry/server", "destination": "/api/admin?telemetry=1" },
+    { "source": "/api/admin", "destination": "/api/admin" }
+  ]
+}
